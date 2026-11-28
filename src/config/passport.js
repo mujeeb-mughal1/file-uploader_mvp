@@ -30,16 +30,8 @@ passport.use(
     )
 );
 
-passport.serializeUser(async(id,done)=>{
-    try {
-        const user = await prisma.user.findUnique({
-            where:{id},
-            select:{email:true,name:true,createdAt:true},    
-        });
-        done(null,user||false);
-    } catch (error) {
-        done(error);
-    }
+passport.serializeUser((user, done) => {
+  done(null, user.id);
 });
 
 passport.deserializeUser(async (id, done) => {

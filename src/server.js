@@ -6,6 +6,7 @@ import prisma from "../lib/prisma.js";
 import passport from "./config/passport.js";
 import authRouter from "./routes/auth.js";
 import foldersRouter from "./routes/folders.js";
+import filesRouter from "./routes/files.js";
 
 const app = express();
 const PORT = process.env.PORT;
@@ -42,8 +43,10 @@ app.get("/",(req,res)=>{
         user:req.user||null
     });
 })
+
 app.use("/auth", authRouter);
 app.use("/folders", foldersRouter);
+app.use("/files", filesRouter);
 
 app.listen(PORT, ()=>{
     console.log(`Server is running on ${PORT}`);

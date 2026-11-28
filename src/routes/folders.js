@@ -20,69 +20,76 @@ router.get("/",async (req,res,next) => {
 
 
 router.post("/",async (req,res,next) => {
-    try {
-        const name = req.body.name?.trim();
-        const parentId = req.body.parentId ? Number(req.body.parentId) : null;
+   try {
+    const rawName = typeof req.body.name === "string" ? req.body.name.trim() : "";
+    if (!rawName) {
+      return res.status(400).json({ error: "Folder name is required" });
+    }
 
-        if(!name){
-            return res.status(400).json({error:"Folder name is required"});
-        }
-        if(parentId !== null){
+    let parentId = null;
+    const hasParent =
+      req.body.parentId !== undefined &&
+      req.body.parentId !== null &&
+      req.body.parentId !== "";
 
-            if(Number.isNaN(parentId)){
-                return res.status(400).json({error:"Invalid parentId"});
-            }
+    if (hasParent) {
+      parentId = Number(req.body.parentId);
+      if (!Number.isInteger(parentId) || parentId <= 0) {
+        return res.status(400).json({ error: "Invalid parentId" });
+      }
 
-            const parentFolder = await prisma.folder.findFirst({
-                where:{id:parentId,ownerId:req.user.id},
-            });
+      const parentFolder = await prisma.folder.findFirst({
+        where: { id: parentId, ownerId: req.user.id },
+      });
 
-            if(!parentFolder){
-                return res.status(404).json({error:"Parent folder not found"});
-            }
-        }
-        const folder = await prisma.folder.create({
-            data:{
-                name,
-                ownerId:req.user.id,
-                parentId,
-            }
-        });
+      if (!parentFolder) {
+        return res.status(404).json({ error: "Parent folder not found" });
+      }
+    }
 
+    const folder = await prisma.folder.create({
+      data: {
+        name: rawName,
+        ownerId: req.user.id,
+        parentId,
+      },
+    });
+
+    return res.status(201).json({ folder });
     } catch (error) {
         return next(error)
     }
 });
 
-router.post("/:id", async (req,res,next) => {
-    try {
-        const folderId = Number(req.params.id);
-        if(Number.isNaN(folderId)){
-            return res.status(400).json({error:"Invalid folder Id"});
-        }
-
-        const folder = await prisma.findFirst({
-            where:{id:folderId, ownerId:req.user.id},
-            include:{
-                children:true,
-                files:true,
-            },
-        });
-
-        if(!folder){
-            return res.status(404).json({error:"Folder not found"});
-        }
-
-        return res.json({folder});
-
-    } catch (error) {
-        return next(error);
+router.get("/:id", async (req, res, next) => {
+  try {
+    const folderId = Number(req.params.id);
+    if (!Number.isInteger(folderId) || folderId <= 0) {
+      return res.status(400).json({ error: "Invalid folder Id" });
     }
+
+    const folder = await prisma.folder.findFirst({
+      where: { id: folderId, ownerId: req.user.id },
+      include: {
+        children: true,
+        files: true,
+      },
+    });
+
+    if (!folder) {
+      return res.status(404).json({ error: "Folder not found" });
+    }
+
+    return res.json({ folder });
+  } catch (error) {
+    return next(error);
+  }
 });
 
 router.patch("/:id", async (req,res,next) => {
     try {
         const folderId = Number(req.params.id);
+
         if(Number.isNaN(folderId)){
             return res.status(400).json({error:"Invalid folder Id"});
         }
@@ -95,6 +102,7 @@ router.patch("/:id", async (req,res,next) => {
         }
 
         const data = {};
+
         if(typeof req.body.name === "string"){
             const trimmed =req.body.name.trim();
             if(!trimmed){
@@ -102,10 +110,10 @@ router.patch("/:id", async (req,res,next) => {
             }
             data.name=trimmed;
         }
-        if(req.body.parentId !==undefined){
+        if(req.body.parentId !== undefined){
             const newParentId = req.body.parentId === null ?null:Number(req.body.parentId);
             if(newParentId !== null){
-                if(Number.isNan(newParentId) || newParentId === folderId){
+                if(Number.isNaN(newParentId) || newParentId === folderId){
                     return res.status(400).json({ error: "Invalid parentId" });
                 }
                 const parent = await prisma.folder.findFirst({
@@ -117,12 +125,14 @@ router.patch("/:id", async (req,res,next) => {
                 }
             }
             data.parentId = newParentId;
-            const updated = await prisma.folder.update({
-                where:{id:folderId},
-                data,
-            });
-            return res.json({ folder: updated });
         }
+        
+        const updated = await prisma.folder.update({
+            where:{id:folderId},
+            data,
+        });
+        return res.json({ folder: updated });
+       
     } catch (error) {
         return next(error)
     }
@@ -132,7 +142,7 @@ router.delete("/:id",async (req,res,next) => {
     try {
         const folderId = Number(req.params.id);
 
-        if(Number.isNan(folderId)){
+        if(Number.isNaN(folderId)){
             return res.status(400).json({error:"Invalid folder Id"})
         }
         const existing = await prisma.folder.findFirst({
