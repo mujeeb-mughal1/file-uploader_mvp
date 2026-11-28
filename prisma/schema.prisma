@@ -11,3 +11,49 @@ generator client {
 datasource db {
   provider = "sqlite"
 }
+
+model User {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  name         String?
+  passwordHash String
+  folders      Folder[]
+  files        File[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Folder{
+  id        Int @id @default(autoincrement())
+  name      String
+  ownerId   Int
+  owner     User @relation(fields: [ownerId],references: [id], onDelete: Cascade)
+  parentId  Int?
+  parent    Folder? @relation("FolderHierarchy", fields: [parentId], references: [id], onDelete: Cascade)
+  children  Folder[] @relation("FolderHierarchy")
+  files     File[]
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+} 
+
+model File{
+  id Int @id @default(autoincrement())
+  originalName String
+  storedName String
+  mimeType String
+  size Int
+  localPath String?
+  url String?
+  ownerId Int
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  folderId Int
+  folder Folder? @relation(fields: [folderId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+}
+model Session {
+  id        String   @id
+  sid       String   @unique
+  data      String
+  expiresAt DateTime
+}
