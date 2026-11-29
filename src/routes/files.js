@@ -1,7 +1,9 @@
+import "dotenv/config";
 import {Router} from "express";
 import prisma from "../lib/prisma.js";
 import {ensureAuthenticated} from "../middleware/auth.js";
 import {upload} from "../middleware/upload.js";
+import cloudinary from "../config/cloudinary.js";
 import path from "path";
 import fs from "fs";
 
@@ -10,14 +12,18 @@ router.use(ensureAuthenticated);
 
 router.post("/upload",upload.single("file"),async (req,res,next) => {
     try {
+        
         if(!req.file){
             return res.status(400).json({error:"No file uploaded"});
         }
-        
+
         const folderId = Number(req.body.folderId);
-        
-        if(!Number.isInteger(folderId) || folderId<=0){
-            return res.status(400).json({error:"Valid folderId is required"});
+
+        if (!Number.isInteger(folderId) || folderId <= 0) {
+            if (req.file.path && fs.existsSync(req.file.path)) {
+                await fs.promises.unlink(req.file.path);
+            }
+            return res.status(400).json({ error: "Valid folderId is required" });
         }
 
         const folder = await prisma.folder.findFirst({
@@ -28,13 +34,23 @@ router.post("/upload",upload.single("file"),async (req,res,next) => {
             return res.status(404).json({error:"Folder not found"});
         }
 
+        const cloudResult = await cloudinary.uploader.upload(req.file.path,{
+            folder:`file-uploader/user-${req.user.id}`,
+            resource_type:"auto",
+        });
+
+        if (req.file.path && fs.existsSync(req.file.path)) {
+             await fs.promises.unlink(req.file.path);
+        }
+
         const fileRecord = await prisma.file.create({
             data:{
                 originalName:req.file.originalname,
                 storedName:req.file.filename,
                 mimeType:req.file.mimetype,
+                url: cloudResult.secure_url,
                 size:req.file.size,
-                localPath:req.file.path,
+                localPath:null,
                 ownerId:req.user.id,
                 folderId:folder.id,
             },
@@ -42,8 +58,18 @@ router.post("/upload",upload.single("file"),async (req,res,next) => {
 
         return res.status(201).json({ file: fileRecord });
     } catch (error) {
-        return next(error)
-    }
+        console.error("Upload route error:", error);
+        if (req.file?.path && fs.existsSync(req.file.path)) {
+            await fs.promises.unlink(req.file.path).catch(() => {});
+        }
+        const message =
+            error instanceof Error
+            ? error.message
+            : error?.message || "File upload failed";
+        const err = new Error(message);
+        err.status = error?.http_code || error?.status || 500;
+        return next(err);
+    }            
 });
 
 router.get("/:id",async (req,res,next) => {

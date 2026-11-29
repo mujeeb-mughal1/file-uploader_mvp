@@ -1,7 +1,7 @@
-import {ensureAuthenticated} from "../middleware/auth";
+import {ensureAuthenticated} from "../middleware/auth.js";
 import {Router} from "express";
-import prisma from "../lib/prisma";
-import { type } from "node:os";
+import prisma from "../lib/prisma.js";
+
 
 const router = Router();
 router.use(ensureAuthenticated);
@@ -97,6 +97,7 @@ router.patch("/:id", async (req,res,next) => {
         const existing = await prisma.folder.findFirst({
             where:{id:folderId, ownerId:req.user.id},
         });
+
         if(!existing){
             return res.status(404).json({error:"Folder not found"});
         }

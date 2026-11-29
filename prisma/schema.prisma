@@ -4,14 +4,27 @@
 // Get a free hosted Postgres database in seconds: `npx create-db`
 
 generator client {
-  provider = "prisma-client"
-  output   = "../generated/prisma"
+  provider = "prisma-client-js"
 }
-
 datasource db {
   provider = "sqlite"
 }
 
+model ShareLink {
+  id        Int       @id @default(autoincrement())
+  token     String    @unique
+  expiresAt DateTime?
+  createdAt DateTime  @default(now())
+
+  ownerId   Int
+  owner     User      @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  fileId    Int?
+  file      File?     @relation(fields: [fileId], references: [id], onDelete: Cascade)
+
+  folderId  Int?
+  folder    Folder?   @relation(fields: [folderId], references: [id], onDelete: Cascade)
+}
 model User {
   id           Int      @id @default(autoincrement())
   email        String   @unique
@@ -19,6 +32,7 @@ model User {
   passwordHash String
   folders      Folder[]
   files        File[]
+  shareLinks ShareLink[]
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 }
@@ -32,6 +46,7 @@ model Folder{
   parent    Folder? @relation("FolderHierarchy", fields: [parentId], references: [id], onDelete: Cascade)
   children  Folder[] @relation("FolderHierarchy")
   files     File[]
+  shareLinks ShareLink[]
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 } 
@@ -48,8 +63,8 @@ model File{
   owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   folderId Int
   folder Folder? @relation(fields: [folderId], references: [id], onDelete: Cascade)
+  shareLinks ShareLink[]
   createdAt DateTime @default(now())
-
 }
 model Session {
   id        String   @id

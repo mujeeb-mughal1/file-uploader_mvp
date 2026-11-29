@@ -1,6 +1,6 @@
 import {Router} from "express";
 import bcrypt from "bcryptjs";
-import passport from "../config/passport";
+import passport from "../config/passport.js";
 import prisma from "../lib/prisma.js";
 import {ensureAuthenticated} from "../middleware/auth.js";
 
@@ -67,3 +67,5 @@ router.post("/login",async (req,res,next) => {
         });
     })(req,res,next)
 })
+
+export default router

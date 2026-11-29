@@ -1,6 +1,6 @@
 import multer from "multer";
 import path from 'path';
-import fs, { fdatasync } from 'fs';
+import fs from 'fs';
 
 const ALLOWED_MIME_TYPES = new Set([
   "image/jpeg",

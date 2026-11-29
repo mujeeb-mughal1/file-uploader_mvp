@@ -2,11 +2,12 @@ import "dotenv/config";
 import express from "express";
 import session from "express-session";
 import {PrismaSessionStore} from "@quixo3/prisma-session-store";
-import prisma from "../lib/prisma.js";
+import prisma from "./lib/prisma.js";
 import passport from "./config/passport.js";
 import authRouter from "./routes/auth.js";
 import foldersRouter from "./routes/folders.js";
 import filesRouter from "./routes/files.js";
+import sharesRouter from "./routes/shares.js";
 
 const app = express();
 const PORT = process.env.PORT;
@@ -47,7 +48,13 @@ app.get("/",(req,res)=>{
 app.use("/auth", authRouter);
 app.use("/folders", foldersRouter);
 app.use("/files", filesRouter);
-
+app.use("/shares", sharesRouter);
+app.use((err, req, res, next) => {
+  const status = err.status || err.statusCode || 500;
+  res.status(status).json({
+    error: err.message || "Internal server error",
+  });
+});
 app.listen(PORT, ()=>{
     console.log(`Server is running on ${PORT}`);
 })
